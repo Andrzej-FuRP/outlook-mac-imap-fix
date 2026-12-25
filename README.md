@@ -8,6 +8,7 @@ With a third-party IMAP account in the new Outlook for Mac:
 
 - attachments stay on "Downloading attachments from server"
 - replying fails with "Can't create new message"
+- search shows no results, or keeps waiting, although the messages exist
 - Outlook's log shows `Error: 111` for `downloadAttachments`, reply and `retrieveCompleteMessage`
 - webmail and other mail apps work normally
 - updating Outlook, adding a new profile or removing all local data does not help
@@ -25,7 +26,7 @@ An IMAP server may send an empty body part as a zero-length literal, `{0}`. This
 10:41:40.191  C> A681 LOGOUT
 ```
 
-Outlook then reconnects and stops at the same message. Attachments still waiting in the queue are never requested. The message is on the server, so a clean install does not help.
+Outlook then reconnects and stops at the same message. Attachments still waiting in the queue are never requested, and a search started in the meantime is not sent to the server. The message is on the server, so a clean install does not help.
 
 Typical triggers are messages with no text, such as a meeting cancellation or a message with an empty body.
 
@@ -38,10 +39,13 @@ Tested with Outlook 16.118 (26121439) on macOS 27.3 and a Dovecot server, withou
 | After a `{0}` part | sync stopped in 20 of 20 connections | next command within 10 ms |
 | Full sync | did not finish | about 30 seconds |
 | Attachments and replies | failed most of the time | work |
+| Search for the same word | 0 results for 85 seconds, never sent to the server | 11 results within 3.5 seconds |
 
 The only change to message data was `{0}` replaced with `""`, which means the same in IMAP.
 
-These results come from the first version of the relay, written in Python ([commit 5ad8e68](https://github.com/Andrzej-FuRP/outlook-mac-imap-fix/tree/5ad8e68)). The current Perl version needs nothing installed and produced identical output on 7,500 random test streams, but it has not been run with Outlook itself yet.
+The first three rows were measured with the first version of the relay, written in Python ([commit 5ad8e68](https://github.com/Andrzej-FuRP/outlook-mac-imap-fix/tree/5ad8e68)). The current Perl version needs nothing installed and produced identical output on 7,500 random test streams. With Outlook 16.118.1 (26121929) it rewrote the empty part of a message that used to block the sync, and the connection stayed up.
+
+The search row was measured with 16.118.1 and the Perl version, once with the rewrite and once with only the rewrite turned off. Even without this bug, search is not instant: Outlook asks the server, which took 1 to 1.7 seconds per word in a mailbox of about 1,240 messages.
 
 This was tested on one Mac and with one mail server. If you see the same or a different result, please open an issue. Remove addresses, passwords and message contents from any logs first.
 
