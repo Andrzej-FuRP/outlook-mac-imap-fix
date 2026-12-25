@@ -41,6 +41,8 @@ Tested with Outlook 16.118 (26121439) on macOS 27.3 and a Dovecot server, withou
 
 The only change to message data was `{0}` replaced with `""`, which means the same in IMAP.
 
+These results come from the first version of the relay, written in Python ([commit 5ad8e68](https://github.com/Andrzej-FuRP/outlook-mac-imap-fix/tree/5ad8e68)). The current Perl version needs nothing installed and produced identical output on 7,500 random test streams, but it has not been run with Outlook itself yet.
+
 This was tested on one Mac and with one mail server. If you see the same or a different result, please open an issue. Remove addresses, passwords and message contents from any logs first.
 
 ## For Microsoft
@@ -58,7 +60,7 @@ The same class of bug has been handled elsewhere:
 
 ## Workaround
 
-`outlook_imap_fix.py` is a relay that runs only on your Mac:
+`outlook_imap_fix.pl` is a relay that runs only on your Mac:
 
 ```
 Outlook -> 127.0.0.1:1993 -> relay -> TLS, certificate verified -> your IMAP server
@@ -68,12 +70,14 @@ It replaces `{0}` with `""` and removes `STARTTLS` from the server's capability 
 
 ### Install
 
-You need Apple's Command Line Tools (`xcode-select --install`) and a server that supports IMAP over TLS, usually on port 993.
+There is nothing else to install: the relay uses only the Perl, TLS library and certificates that come with macOS. Your mail server must support IMAP over TLS, usually on port 993.
+
+In Terminal, with your own server name in the last line:
 
 ```bash
-git clone https://github.com/Andrzej-FuRP/outlook-mac-imap-fix.git
-cd outlook-mac-imap-fix
-./install.sh imap.example.com
+curl -L https://github.com/Andrzej-FuRP/outlook-mac-imap-fix/archive/refs/heads/main.tar.gz | tar xz
+cd outlook-mac-imap-fix-main
+bash install.sh imap.example.com
 ```
 
 Then change only the **incoming** server in Outlook's account settings:
@@ -88,13 +92,14 @@ The relay starts when you log in and restarts if it crashes. One relay serves on
 
 ### Uninstall
 
-Set Outlook back to your real server, port 993, SSL on. Then run `./uninstall.sh`.
+Set Outlook back to your real server, port 993, SSL on. Then run `bash uninstall.sh` in the same folder.
 
 ### Good to know
 
 - Outlook cannot receive mail from this account while the relay is not running.
 - Your password and mail pass through the relay in memory. It does not store them. The log holds the server name, connection times, byte counts and the number of rewrites.
 - The connection between Outlook and the relay is not encrypted, but it never leaves your Mac.
+- Apple has said that future versions of macOS may not include Perl. If that happens, the relay will need a rewrite.
 - It does not work with Microsoft Cloud sync, because Microsoft's servers cannot reach your Mac's `127.0.0.1`.
 
 ### If you run the mail server
@@ -104,12 +109,14 @@ Dovecot's `imap_client_workarounds = empty-literal-as-quoted` does the same on t
 ### Tests
 
 ```bash
-python3 -m unittest discover tests
+perl tests/relay.t
 ```
+
+They run on your Mac against a fake IMAP server with a throwaway certificate.
 
 ## Po polsku
 
-Nowy Outlook na Maca przestaje synchronizować skrzynkę IMAP, gdy serwer wyśle pustą część wiadomości jako `{0}`. Zapis jest poprawny, błąd leży po stronie Outlooka. Skutek: załączniki wiszą na „Trwa pobieranie załączników z serwera”, a odpowiedź kończy się komunikatem „Nie można utworzyć nowej wiadomości”. Skrypt z tego repozytorium działa na Twoim Macu i zamienia `{0}` na równoważne `""`. Instalacja: `./install.sh adres.serwera.pl`, a potem w Outlooku serwer przychodzący `127.0.0.1`, port `1993`, bez SSL.
+Nowy Outlook na Maca przestaje synchronizować skrzynkę IMAP, gdy serwer wyśle pustą część wiadomości jako `{0}`. Zapis jest poprawny, błąd leży po stronie Outlooka. Skutek: załączniki wiszą na „Trwa pobieranie załączników z serwera”, a odpowiedź kończy się komunikatem „Nie można utworzyć nowej wiadomości”. Skrypt z tego repozytorium działa na Twoim Macu i zamienia `{0}` na równoważne `""`. Nie trzeba niczego doinstalowywać. Polecenia są wyżej, w części Install; w ostatnim wpisz adres swojego serwera. Potem ustaw w Outlooku serwer przychodzący `127.0.0.1`, port `1993`, bez SSL.
 
 ## License
 

@@ -5,6 +5,6 @@ set -euo pipefail
 LABEL=local.outlook-imap-fix
 DIR="$HOME/Library/Application Support/outlook-imap-fix"
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-rm -f "$HOME/Library/LaunchAgents/$LABEL.plist" "$DIR/outlook_imap_fix.py" "$DIR/relay.log" "$DIR/relay.log.1"
+rm -f "$HOME/Library/LaunchAgents/$LABEL.plist" "$DIR/outlook_imap_fix.pl" "$DIR/relay.log" "$DIR/relay.log.1"
 rmdir "$DIR" 2>/dev/null || true
 echo "Removed."
